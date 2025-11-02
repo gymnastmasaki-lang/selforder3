@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>粉もん屋八 注文システム</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
+    
+    /* 背景画像用 */
+    .bg-image {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+    
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      z-index: -1;
+    }
+    
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      background: white;
+      min-height: 100vh;
+      position: relative;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #f97316, #dc2626);
+      color: white;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .header h1 {
+      font-size: 20px;
+      font-weight: bold;
+    }
+    
+    .header-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+    }
+    
+    .table-input {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    
+    .settings-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      margin-left: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    .categories {
+      display: flex;
+      overflow-x: auto;
+      background: white;
+      border-bottom: 2px solid #e5e7eb;
+      position: sticky;
+      top: 88px;
+      z-index: 90;
+    }
+    
+    .category-btn {
+      padding: 12px 20px;
+      border: none;
+      background: white;
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: bold;
+      color: #6b7280;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    
+    .category-btn.active {
+      color: #f97316;
+      border-bottom-color: #f97316;
+    }
+    
+    .menu-grid {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding-bottom: 180px;
+    }
+    
+    .menu-item {
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      color: white;
+      font-weight: bold;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    
+    .menu-item:active {
+      transform: scale(0.95);
+    }
+    
+    .menu-item-name {
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+    
+    .menu-item-subtitle {
+      font-size: 12px;
+      opacity: 0.9;
+      margin-bottom: 8px;
+    }
+    
+    .menu-item-price {
+      font-size: 20px;
+      font-weight: bold;
+    }
+    
+    .cart-fixed {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 2px solid #e5e7eb;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    
+    .cart-header {
+      background: #1f2937;
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .cart-items {
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    
+    .cart-item {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+    
+    .cart-item-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    
+    .cart-item-name {
+      font-weight: bold;
+      font-size: 14px;
+    }
+    
+    .cart-item-options {
+      font-size: 12px;
+      color: #6b7280;
+    }
+    
+    .cart-item-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .quantity-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    
+    .qty-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: #d1d5db;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    
+    .qty-btn:active {
+      background: #9ca3af;
+    }
+    
+    .cart-total {
+      padding: 12px 16px;
+      border-top: 2px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    
+    .total-price {
+      color: #f97316;
+      font-size: 24px;
+    }
+    
+    .order-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border: none;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 0;
+    }
+    
+    .order-btn:active {
+      background: linear-gradient(135deg, #059669, #047857);
+    }
+    
+    .clear-btn {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    
+    /* モーダル */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .modal.show {
+      display: flex;
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    
+    .modal-header {
+      background: linear-gradient(135deg, #f97316, #dc2626);
+      color: white;
+      padding: 20px;
+      border-radius: 16px 16px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .modal-title {
+      font-size: 20px;
+      font-weight: bold;
+    }
+    
+    .close-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    
+    .modal-body {
+      padding: 20px;
+    }
+    
+    .option-group {
+      margin-bottom: 24px;
+    }
+    
+    .option-label {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: #1f2937;
+    }
+    
+    .required {
+      color: #ef4444;
+    }
+    
+    .option-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    
+    .option-btn {
+      padding: 12px;
+      border: 2px solid #e5e7eb;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    
+    .option-btn.selected {
+      border-color: #f97316;
+      background: #fff7ed;
+    }
+    
+    .option-name {
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    
+    .option-price {
+      color: #f97316;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    
+    .modal-footer {
+      padding: 20px;
+      border-top: 2px solid #e5e7eb;
+    }
+    
+    .modal-total {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    
+    .add-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #f97316, #dc2626);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    
+    .add-btn:disabled {
+      background: #d1d5db;
+      cursor: not-allowed;
+    }
+    
+    .admin-panel {
+      display: none;
+      padding: 20px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .admin-panel.show {
+      display: block;
+    }
+    
+    .admin-section {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .admin-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 16px;
+    }
+    
+    .input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    
+    input[type="text"] {
+      flex: 1;
+      padding: 12px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    .btn-primary {
+      background: #3b82f6;
+      color: white;
+    }
+    
+    .btn-back {
+      background: #f97316;
+      color: white;
+    }
+    
+    .sample-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    
+    .sample-btn {
+      padding: 8px;
+      background: #e5e7eb;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    
+    .order-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .order-item {
+      background: #f9fafb;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border-left: 4px solid #f97316;
+    }
+    
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    
+    .order-details {
+      font-size: 14px;
+      color: #6b7280;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #9ca3af;
+    }
+    
+    /* トッピング用スタイル */
+    .topping-section {
+      background: #fef3c7;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+    
+    .topping-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #92400e;
+      margin-bottom: 8px;
+    }
+    
+    .topping-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    
+    .topping-btn {
+      padding: 8px;
+      background: white;
+      border: 2px solid #fbbf24;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+    
+    .topping-btn.selected {
+      background: #fbbf24;
+      color: white;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <img id="bgImage" class="bg-image" style="display:none;">
+  <div class="overlay"></div>
+  
+  <!-- お客様用画面 -->
+  <div id="customerView" class="container">
+    <div class="header">
+      <h1>粉もん屋八 下赤塚店</h1>
+      <div class="header-controls">
+        <input type="text" id="tableNumber" class="table-input" placeholder="テーブル番号を入力">
+        <button class="settings-btn" onclick="showAdmin()">管理</button>
+      </div>
+    </div>
+    
+    <div class="categories" id="categories"></div>
+    <div class="menu-grid" id="menuGrid"></div>
+    
+    <!-- カート -->
+    <div class="cart-fixed" id="cartFixed" style="display:none;">
+      <div class="cart-header">
+        <span>🛒 注文内容 (<span id="cartCount">0</span>)</span>
+        <button class="clear-btn" onclick="clearCart()">クリア</button>
+      </div>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-total">
+        <span>合計</span>
+        <span class="total-price" id="totalPrice">¥0</span>
+      </div>
+      <button class="order-btn" onclick="submitOrder()">注文を確定する</button>
+    </div>
+  </div>
+  
+  <!-- オプション選択モーダル -->
+  <div class="modal" id="optionModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle"></div>
+        <button class="close-btn" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <div class="modal-total">
+          <span>価格</span>
+          <span class="total-price" id="modalPrice">¥0</span>
+        </div>
+        <button class="add-btn" id="addBtn" onclick="addToCartFromModal()">カートに追加</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 管理画面 -->
+  <div id="adminView" class="admin-panel">
+    <div class="admin-section">
+      <button class="btn btn-back" onclick="showCustomer()">注文画面に戻る</button>
+    </div>
+    
+    <div class="admin-section">
+      <div class="admin-title">背景画像設定</div>
+      <div class="input-group">
+        <input type="text" id="bgUrlInput" placeholder="画像URLを入力">
+        <button class="btn btn-primary" onclick="saveBackground()">保存</button>
+      </div>
+      <div class="sample-buttons">
+        <button class="sample-btn" onclick="setBackground('https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1920')">料理1</button>
+        <button class="sample-btn" onclick="setBackground('https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1920')">料理2</button>
+        <button class="sample-btn" onclick="setBackground('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920')">店内</button>
+      </div>
+    </div>
+    
+    <div class="admin-section">
+      <div class="admin-title">プリンター設定</div>
+      <div class="input-group">
+        <input type="text" id="printerIpInput" placeholder="例: 192.168.1.100">
+        <button class="btn btn-primary" onclick="savePrinterIP()">保存</button>
+      </div>
+    </div>
+    
+    <div class="admin-section">
+      <div class="admin-title">注文履歴</div>
+      <button class="btn btn-primary" onclick="loadOrders()" style="margin-bottom:12px;">更新</button>
+      <div class="order-list" id="orderList"></div>
+    </div>
+  </div>
+
+  <script>
+    // メニューデータ（ここを編集してメニューを変更できます）
+    const MENU_DATA = {
+      'たこ焼き': [
+        {
+          id: 'takoyaki',
+          name: 'たこ焼き',
+          basePrice: 480,
+          color: '#eab308',
+          options: {
+            size: [
+              {label: '5個', value: '5個', price: 480},
+              {label: '7個', value: '7個', price: 620}
+            ],
+            flavor: [
+              {label: 'しょうゆ', value: 'しょうゆ', price: 0},
+              {label: 'ソース', value: 'ソース', price: 0},
+              {label: '塩', value: '塩', price: 0},
+              {label: 'ぽん酢', value: 'ぽん酢', price: 30},
+              {label: 'みそ', value: 'みそ', price: 30}
+            ],
+            topping: [
+              {label: 'なし', value: 'なし', price: 0},
+              {label: 'ねぎ', value: 'ねぎ', price: 50},
+              {label: 'チーズ', value: 'チーズ', price: 100},
+              {label: '明太マヨ', value: '明太マヨ', price: 100}
+            ]
+          }
+        },
+        {id: 'mentai5', name: '明太マヨたこ焼き5個', basePrice: 530, color: '#ec4899'},
+        {id: 'mentai7', name: '明太マヨたこ焼き7個', basePrice: 670, color: '#db2777'}
+      ],
+      'お好み焼き': [
+        {
+          id: 'okonomiyaki',
+          name: 'お好み焼き',
+          basePrice: 880,
+          color: '#d97706',
+          options: {
+            type: [
+              {label: 'たこ玉', value: 'たこ玉', price: 880},
+              {label: '豚玉', value: '豚玉', price: 880}
+            ],
+            topping: [
+              {label: 'なし', value: 'なし', price: 0},
+              {label: 'チーズ', value: 'チーズ', price: 100},
+              {label: '餅', value: '餅', price: 100},
+              {label: '目玉焼き', value: '目玉焼き', price: 100}
+            ]
+          }
+        }
+      ],
+      '焼きそば': [
+        {id: 'yaki_sauce', name: 'ソース焼きそば', basePrice: 730, color: '#c2410c'},
+        {id: 'yaki_salt', name: '塩焼きそば', basePrice: 730, color: '#9ca3af'},
+        {id: 'yaki_mentai', name: '明太マヨ焼きそば', basePrice: 780, color: '#db2777'},
+        {id: 'yaki_bokkake', name: 'ぼっかけ焼きそば', basePrice: 1300, color: '#b91c1c'}
+      ],
+      '一品': [
+        {id: 'edamame', name: '枝豆', basePrice: 310, color: '#22c55e'},
+        {id: 'tofu', name: '冷奴', basePrice: 340, color: '#60a5fa'},
+        {id: 'kimchi', name: 'ごま油キムチ', basePrice: 310, color: '#ef4444'},
+        {id: 'doteyaki', name: 'どて焼き', basePrice: 600, color: '#f59e0b'}
+      ],
+      '揚げ物': [
+        {id: 'geso', name: 'ゲソの唐揚げ', basePrice: 650, color: '#a16207'},
+        {id: 'ninniku', name: '揚げにんにく', basePrice: 280, color: '#ca8a04'},
+        {
+          id: 'karaage',
+          name: '唐揚げ',
+          basePrice: 420,
+          color: '#ea580c',
+          options: {
+            quantity: [
+              {label: '3個', value: '3個', price: 420},
+              {label: '5個', value: '5個', price: 650}
+            ]
+          }
+        },
+        {
+          id: 'potato',
+          name: 'ポテトフライ',
+          basePrice: 330,
+          color: '#eab308',
+          options: {
+            type: [
+              {label: '通常', value: '通常', price: 330},
+              {label: 'チーズ', value: 'チーズ', price: 430},
+              {label: '明太マヨ', value: '明太マヨ', price: 380}
+            ]
+          }
+        }
+      ],
+      'ドリンク': [
+        {id: 'oolong', name: 'ウーロン茶', basePrice: 230, color: '#78350f'},
+        {id: 'cola', name: 'コーラ', basePrice: 230, color: '#1f2937'},
+        {id: 'beer', name: '生ビール中', basePrice: 605, color: '#fbbf24'},
+        {id: 'beer_l', name: '生ビール特大', basePrice: 748, color: '#f59e0b'}
+      ]
+    };
+    
+    let cart = [];
+    let selectedCategory = Object.keys(MENU_DATA)[0];
+    let currentItem = null;
+    let selectedOptions = {};
+    
+    // 初期化
+    function init() {
+      renderCategories();
+      renderMenu();
+      loadBackground();
+      loadPrinterIP();
+    }
+    
+    // カテゴリー表示
+    function renderCategories() {
+      const container = document.getElementById('categories');
+      container.innerHTML = Object.keys(MENU_DATA).map(cat => 
+        `<button class="category-btn ${cat === selectedCategory ? 'active' : ''}" 
+                onclick="selectCategory('${cat}')">${cat}</button>`
+      ).join('');
+    }
+    
+    // カテゴリー選択
+    function selectCategory(category) {
+      selectedCategory = category;
+      renderCategories();
+      renderMenu();
+    }
+    
+    // メニュー表示
+    function renderMenu() {
+      const container = document.getElementById('menuGrid');
+      const items = MENU_DATA[selectedCategory] || [];
+      container.innerHTML = items.map(item => `
+        <button class="menu-item" style="background:${item.color}" onclick='selectItem(${JSON.stringify(item)})'>
+          <div class="menu-item-name">${item.name}</div>
+          ${item.options ? '<div class="menu-item-subtitle">選択あり</div>' : ''}
+          <div class="menu-item-price">¥${item.basePrice}〜</div>
+        </button>
+      `).join('');
+    }
+    
+    // 商品選択
+    function selectItem(item) {
+      if (item.options) {
+        currentItem = item;
+        selectedOptions = {};
+        showModal(item);
+      } else {
+        addToCart({...item, selectedOptions: {}});
+      }
+    }
+    
+    // モーダル表示
+    function showModal(item) {
+      document.getElementById('modalTitle').textContent = item.name;
+      const body = document.getElementById('modalBody');
+      
+      body.innerHTML = Object.entries(item.options).map(([key, options]) => `
+        <div class="option-group">
+          <div class="option-label">
+            ${key === 'size' ? 'サイズ' : 
+              key === 'flavor' ? '味' : 
+              key === 'type' ? '種類' :
+              key === 'quantity' ? '個数' :
+              key === 'topping' ? 'トッピング' : key}
+            <span class="required">*</span>
+          </div>
+          <div class="option-buttons">
+            ${options.map(opt => `
+              <button class="option-btn" onclick="selectOption('${key}', '${opt.value}', ${opt.price})">
+                <div class="option-name">${opt.label}</div>
+                <div class="option-price">¥${opt.price}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      
+      updateModalPrice();
+      document.getElementById('optionModal').classList.add('show');
+      updateAddButton();
+    }
+    
+    // オプション選択
+    function selectOption(key, value, price) {
+      selectedOptions[key] = {value, price};
+      
+      // 選択状態を更新
+      document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.classList.remove('selected');
+      });
+      event.target.closest('.option-btn').classList.add('selected');
+      
+      updateModalPrice();
+      updateAddButton();
+    }
+    
+    // モーダル価格更新
+    function updateModalPrice() {
+      if (!currentItem) return;
+      let price = currentItem.basePrice;
+      
+      Object.values(selectedOptions).forEach(opt => {
+        price = opt.price || price;
+      });
+      
+      document.getElementById('modalPrice').textContent = `¥${price}`;
+    }
+    
+    // 追加ボタン有効化チェック
+    function updateAddButton() {
+      const btn = document.getElementById('addBtn');
+      const allSelected = currentItem.options ? 
+        Object.keys(currentItem.options).every(key => selectedOptions[key]) : true;
+      
+      btn.disabled = !allSelected;
+      btn.textContent = allSelected ? 'カートに追加' : 'すべて選択してください';
+    }
+    
+    // モーダルを閉じる
+    function closeModal() {
+      document.getElementById('optionModal').classList.remove('show');
+      currentItem = null;
+      selectedOptions = {};
+    }
+    
+    // モーダルからカートに追加
+    function addToCartFromModal() {
+      if (!currentItem) return;
+      
+      const price = parseInt(document.getElementById('modalPrice').textContent.replace(/[¥,]/g, ''));
+      const optionsText = Object.values(selectedOptions).map(o => o.value).join(', ');
+      
+      addToCart({
+        ...currentItem,
+        price: price,
+        selectedOptions: optionsText
+      });
+      
+      closeModal();
+    }
+    
+    // カートに追加
+    function addToCart(item) {
+      const cartItem = {
+        id: Date.now(),
+        name: item.name,
+        price: item.price || item.basePrice,
+        options: item.selectedOptions || '',
+        quantity: 1
+      };
+      
+      cart.push(cartItem);
+      renderCart();
+    }
+    
+    // カート表示
+    function renderCart() {
+      const container = document.getElementById('cartItems');
+      const cartFixed = document.getElementById('cartFixed');
+      
+      if (cart.length === 0) {
+        cartFixed.style.display = 'none';
+        return;
+      }
+      
+      cartFixed.style.display = 'block';
+      
+      container.innerHTML = cart.map(item => `
+        <div class="cart-item">
+          <div class="cart-item-header">
+            <div>
+              <div class="cart-item-name">${item.name}</div>
+              ${item.options ? `<div class="cart-item-options">${item.options}</div>` : ''}
+            </div>
+            <div>¥${item.price}</div>
+          </div>
+          <div class="cart-item-controls">
+            <div class="quantity-controls">
+              <button class="qty-btn" onclick="updateQuantity(${item.id}, -1)">-</button>
+              <span>${item.quantity}</span>
+              <button class="qty-btn" onclick="updateQuantity(${item.id}, 1)">+</button>
+            </div>
+            <div style="font-weight:bold;color:#f97316;">¥${item.price * item.quantity}</div>
+          </div>
+        </div>
+      `).join('');
+      
+      const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      document.getElementById('totalPrice').textContent = `¥${total.toLocaleString()}`;
+      document.getElementById('cartCount').textContent = cart.length;
+    }
+    
+    // 数量更新
+    function updateQuantity(id, delta) {
+      const item = cart.find(i => i.id === id);
+      if (item) {
+        item.quantity += delta;
+        if (item.quantity <= 0) {
+          cart = cart.filter(i => i.id !== id);
+        }
+        renderCart();
+      }
+    }
+    
+    // カートクリア
+    function clearCart() {
+      if (confirm('カートをクリアしますか？')) {
+        cart = [];
+        renderCart();
+      }
+    }
+    
+    // 注文確定
+    async function submitOrder() {
+      const tableNumber = document.getElementById('tableNumber').value.trim();
+      
+      if (!tableNumber) {
+        alert('テーブル番号を入力してください');
+        return;
+      }
+      
+      if (cart.length === 0) {
+        alert('商品を選択してください');
+        return;
+      }
+      
+      const order = {
+        id: Date.now(),
+        tableNumber: tableNumber,
+        items: cart,
+        total: cart.reduce((sum, item) => sum + (item.price * item.quantity), 0),
+        timestamp: new Date().toLocaleString('ja-JP')
+      };
+      
+      try {
+        await window.storage.set(`order:${order.id}`, JSON.stringify(order));
+        alert(`ご注文ありがとうございます！\nテーブル${tableNumber}の注文を受け付けました。`);
+        cart = [];
+        renderCart();
+      } catch (error) {
+        console.error('注文保存エラー:', error);
+        alert('注文を保存できませんでした');
+      }
+    }
+    
+    // 管理画面表示
+    function showAdmin() {
+      document.getElementById('customerView').style.display = 'none';
+      document.getElementById('adminView').classList.add('show');
+      loadOrders();
+    }
+    
+    // お客様画面表示
+    function showCustomer() {
+      document.getElementById('customerView').style.display = 'block';
+      document.getElementById('adminView').classList.remove('show');
+    }
+    
+    // 背景画像読み込み
+    async function loadBackground() {
+      try {
+        const result = await window.storage.get('background_image');
+        if (result) {
+          const img = document.getElementById('bgImage');
+          img.src = result.value;
+          img.style.display = 'block';
+          document.getElementById('bgUrlInput').value = result.value;
+        }
+      } catch (error) {
+        console.log('背景画像未設定');
+      }
+    }
+    
+    // 背景画像設定
+    function setBackground(url) {
+      document.getElementById('bgUrlInput').value = url;
+      saveBackground();
+    }
+    
+    // 背景画像保存
+    async function saveBackground() {
+      const url = document.getElementById('bgUrlInput').value;
+      try {
+        await window.storage.set('background_image', url);
+        const img = document.getElementById('bgImage');
+        img.src = url;
+        img.style.display = 'block';
+        alert('背景画像を保存しました');
+      } catch (error) {
+        console.error('保存エラー:', error);
+        alert('保存に失敗しました');
+      }
+    }
+    
+    // プリンターIP読み込み
+    async function loadPrinterIP() {
+      try {
+        const result = await window.storage.get('printer_ip');
+        if (result) {
+          document.getElementById('printerIpInput').value = result.value;
+        }
+      } catch (error) {
+        console.log('プリンターIP未設定');
+      }
+    }
+    
+    // プリンターIP保存
+    async function savePrinterIP() {
+      const ip = document.getElementById('printerIpInput').value;
+      try {
+        await window.storage.set('printer_ip', ip);
+        alert('プリンターIPを保存しました');
+      } catch (error) {
+        console.error('保存エラー:', error);
+        alert('保存に失敗しました');
+      }
+    }
+    
+    // 注文履歴読み込み
+    async function loadOrders() {
+      try {
+        const result = await window.storage.list('order:');
+        const container = document.getElementById('orderList');
+        
+        if (!result || !result.keys || result.keys.length === 0) {
+          container.innerHTML = '<div class="empty-state">注文はありません</div>';
+          return;
+        }
+        
+        const orderPromises = result.keys.map(key => 
+          window.storage.get(key).then(res => res ? JSON.parse(res.value) : null)
+        );
+        const orders = await Promise.all(orderPromises);
+        const validOrders = orders.filter(o => o !== null).sort((a, b) => b.id - a.id);
+        
+        container.innerHTML = validOrders.map(order => `
+          <div class="order-item">
+            <div class="order-header">
+              <span>テーブル ${order.tableNumber}</span>
+              <span style="color:#f97316;">¥${order.total.toLocaleString()}</span>
+            </div>
+            <div class="order-details">
+              <div style="font-size:12px;margin-bottom:4px;">${order.timestamp}</div>
+              ${order.items.map(item => 
+                `<div>${item.name} ${item.options ? `(${item.options})` : ''} × ${item.quantity}</div>`
+              ).join('')}
+            </div>
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('注文読み込みエラー:', error);
+        document.getElementById('orderList').innerHTML = '<div class="empty-state">注文を読み込めませんでした</div>';
+      }
+    }
+    
+    // ページ読み込み時に初期化
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
